@@ -394,3 +394,91 @@ test("staff image uploads validate contents and serve durable JPEGs", async () =
     .send({})
     .expect(400);
 });
+
+test("staff recruitment keeps documents private and restricts atomic promotion to admin", async () => {
+  const png = await require("sharp")({
+    create: { width: 4, height: 4, channels: 3, background: "white" },
+  })
+    .png()
+    .toBuffer();
+  const body = {
+    phone: "+12025550123",
+    address: "10 Example Road",
+    experience: "Property management training and customer service",
+    consent: true,
+    documents: [
+      {
+        name: "Qualification.png",
+        image: "data:image/png;base64," + png.toString("base64"),
+      },
+    ],
+  };
+  await request(app).post("/api/staff-applications").send(body).expect(401);
+  await client
+    .post("/api/staff-applications")
+    .send({ ...body, consent: false })
+    .expect(400);
+  await client
+    .post("/api/staff-applications")
+    .send({
+      ...body,
+      documents: [{ name: "bad", image: "data:image/png;base64,ZmFrZQ==" }],
+    })
+    .expect(400);
+  const applied = await client
+    .post("/api/staff-applications")
+    .send(body)
+    .expect(201);
+  const path = "/api/staff-applications/" + applied.body._id;
+  await client.post("/api/staff-applications").send(body).expect(409);
+  assert.equal((await other.get("/api/staff-applications")).body.length, 0);
+  assert.equal(
+    (await admin.get("/api/staff-applications")).body[0].documents,
+    undefined,
+  );
+  await request(app)
+    .get(path + "/documents/0")
+    .expect(401);
+  await other.get(path + "/documents").expect(404);
+  await other.get(path + "/documents/0").expect(404);
+  await client
+    .get(path + "/documents/0")
+    .expect(200)
+    .expect("Cache-Control", "private, no-store");
+  await admin.get(path + "/documents/0").expect(200);
+  const review = {
+    decision: "approved",
+    note: "Qualifications and contact details reviewed",
+    documentsReviewed: true,
+  };
+  await client
+    .post(path + "/review")
+    .send(review)
+    .expect(403);
+  await admin
+    .post(path + "/review")
+    .send({ ...review, documentsReviewed: false })
+    .expect(400);
+  await admin
+    .post(path + "/review")
+    .send({ ...review, decision: "rejected" })
+    .expect(200);
+  const retry = await client
+    .post("/api/staff-applications")
+    .send(body)
+    .expect(201);
+  const results = await Promise.all(
+    [1, 2].map(() =>
+      admin
+        .post("/api/staff-applications/" + retry.body._id + "/review")
+        .send(review),
+    ),
+  );
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+  await client.get("/api/properties/all").expect(200);
+  await client.post("/api/staff-applications").send(body).expect(403);
+  await client
+    .post(path + "/review")
+    .send(review)
+    .expect(403);
+});

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import StaffApplications from "../components/StaffApplications";
 import Applications from "../components/Applications";
 import { Alert, Button, Tab, Tabs } from "@mui/material";
 import { useAuth } from "../App";
@@ -189,6 +190,7 @@ export default function Dashboard() {
     );
   const tabs = [
     "overview",
+    "staff applications",
     ...(isStaff ? ["properties"] : []),
     "applications",
     "viewings",
@@ -238,6 +240,7 @@ export default function Dashboard() {
         ))}
       </Tabs>
       <section className="workspace-panel">
+        {tab === "staff applications" && <StaffApplications user={user} />}
         {tab === "applications" && (
           <Applications isStaff={isStaff} onChanged={load} />
         )}

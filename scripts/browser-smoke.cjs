@@ -332,6 +332,62 @@ async function main() {
       )
     )
       throw new Error("Mobile homepage overflows viewport");
+    await page.goto(process.env.APP_URL + "/dashboard");
+    await page
+      .getByRole("tab", { name: "staff applications", exact: true })
+      .click();
+    await page.getByLabel("Contact phone").fill("+12025550123");
+    await page.getByLabel("Contact address").fill("10 Example Road, Boston");
+    await page
+      .getByLabel("Qualifications and experience")
+      .fill("Property management and customer service training");
+    await page.getByLabel("Verification documents").setInputFiles({
+      name: "qualification.png",
+      mimeType: "image/png",
+      buffer: png,
+    });
+    await page.getByRole("checkbox").check();
+    await page
+      .getByRole("button", { name: "Submit staff application" })
+      .click();
+    await expect(page.getByText("pending", { exact: true })).toBeVisible();
+    const reviewer = await browser.newPage();
+    await reviewer.goto(process.env.APP_URL + "/login");
+    await reviewer.getByLabel("Email").fill(admin.email);
+    await reviewer.getByLabel(/Password/).fill("Browser-password-123");
+    await reviewer
+      .getByRole("button", { name: "Sign in", exact: true })
+      .click();
+    await reviewer
+      .getByRole("tab", { name: "staff applications", exact: true })
+      .click();
+    await reviewer
+      .getByRole("button", { name: "View submitted documents" })
+      .click();
+    await expect(
+      reviewer.getByRole("link", { name: /qualification.png/ }),
+    ).toBeVisible();
+    await reviewer
+      .getByRole("button", { name: "Review staff application" })
+      .click();
+    await reviewer
+      .getByRole("combobox", { name: "Decision", exact: false })
+      .click();
+    await reviewer
+      .getByRole("option", { name: "approved", exact: true })
+      .click();
+    await reviewer
+      .getByLabel("Verification findings and decision reason")
+      .fill("Reviewed qualifications and contact details for demo");
+    await reviewer
+      .getByRole("combobox", {
+        name: "I reviewed the documents and contact details",
+      })
+      .click();
+    await reviewer.getByRole("option", { name: "Yes, reviewed" }).click();
+    await reviewer.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(reviewer.getByText("approved", { exact: true })).toBeVisible();
+    await reviewer.close();
     if (errors.length) throw new Error(errors.join("\n"));
     console.log(
       "Browser checks passed: browse, filter, login, booking, property editing, lease creation, payment recording, maintenance, rental application approval, agreement acceptance, demo decline/retry/success and mobile layouts.",

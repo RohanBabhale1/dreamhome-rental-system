@@ -6,6 +6,7 @@ const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use(helmet());
+app.use("/api/staff-applications", express.json({ limit: "4mb" }));
 app.use("/api/images", express.json({ limit: "2mb" }));
 app.use(express.json({ limit: "64kb" }));
 app.use((req, res, next) => {
@@ -38,6 +39,7 @@ app.get("/api/health", (req, res) =>
   res.json({ status: "ok", database: "connected" }),
 );
 app.use("/api/images", require("./routes/images"));
+app.use("/api/staff-applications", require("./routes/staff-applications"));
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/properties", require("./routes/properties"));
 app.use("/api/viewings", require("./routes/viewings"));

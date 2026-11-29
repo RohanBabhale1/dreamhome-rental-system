@@ -85,7 +85,7 @@ Client/staff profile identity is consolidated in User, replacing separate SQL id
 - Terminating early changes the end date to today (or the start date for a not-yet-started lease). Already-due monthly instalments remain due; no daily proration, refund processing, tax, late fees, or deposit settlement is automated.
 - Expired leases remain reserved until staff complete them; there is no scheduled background job.
 - Payments are an immutable receipt ledger with unique references. **This is not a payment gateway** and no card/bank details are collected.
-- Registered accounts always start as clients. Only an administrator can promote a separate account to staff. Accounts with client history cannot be promoted.
+- Registered accounts always start as clients. Only an administrator can promote a separate account to staff. Direct role edits block accounts with client history; reviewed staff applications now provide a separate history-preserving promotion path.
 - All staff operate across all branches; branch-specific staff permissions are not implemented.
 
 ## Project structure
@@ -315,3 +315,57 @@ See the root README section on house photos and verification order for the curre
 New API endpoints: staff `POST /api/images` accepts a base64 image, public `GET /api/images/:id` serves a decoded JPEG; applicant `POST /api/applications/:id/verification` records explicit visit/document confirmations; staff `POST /api/applications/:id/handover` records an execution reference after acceptance. Checkout additionally requires the client's `signingAndKeysConfirmed: true` acknowledgement. Agreement approval now requires notice, lock-in, maintenance, escalation and payment-plan fields.
 
 Images live in a separate HomeImage collection so listing queries do not return binary payloads. Storage counts against the Atlas quota. Cancelling a form or replacing a photo does not delete the old image; orphan cleanup and migration to object storage are future improvements. Upload permission is staff-only. Photos are public; never upload documents or private identification. The 2 MB JSON parser is scoped to image routes; ordinary APIs retain their smaller body limit.
+
+## Staff applications and private verification documents
+
+Verified clients can open **Dashboard > staff applications** and request a staff position. They provide a contact phone, address, qualifications/experience, consent to administrator review, and one or two readable document scans. Their verified account email identifies the contact account.
+
+### Applicant and administrator walkthrough
+
+1. Sign in as a verified client and open the staff applications tab.
+2. Enter contact details and experience. Upload JPEG, PNG or WebP scans, each at most 1 MB and 16 megapixels. PDF/Word files are not supported. Use qualification or experience evidence and redact unnecessary identity numbers.
+3. Submit with consent. One pending application per account is enforced by a partial unique index. Submission does not grant permissions.
+4. Administrators open the same tab to see applications, contact details and private document download links. Ordinary staff cannot review other applicants or access their documents.
+5. The administrator records verification findings, explicitly confirms document/contact review and approves or rejects. This is manual review, not an automated authenticity check.
+6. Approval changes the account to staff and records the decision, reviewer and timestamp in one transaction. Repeated or competing decisions return a conflict after the first decision commits.
+7. Rejected applicants can submit a fresh application. Approved users sign out and sign in again to refresh frontend role state; protected APIs load the current database role on each request.
+
+### Permissions and rental history
+
+Approved staff receive the existing property, branch, viewing, application, lease, receipt and maintenance management permissions across all branches. They cannot approve staff applications or manage administrator privileges. This is a role change, not a simultaneous client-and-staff account: existing rental history remains stored, but the workspace changes to staff operations. Pending client-specific rental steps may need attention before promotion because client-only endpoints are no longer available to that account. Administrators should discuss this before approving a current tenant.
+
+The older direct role-edit endpoint still refuses promotion of accounts with client history. The reviewed staff-application route deliberately permits promotion while retaining those records. Neither path deletes rental history. Existing direct admin role management remains available; applications are an additional reviewed route, not a claim that every historical promotion required documents.
+
+### Private storage and API design
+
+`StaffApplication` stores applicant, phone, address, experience, documents, pending/approved/rejected status, review note, reviewer and review timestamp. Documents contain normalized JPEG bytes and submitted display names, and are excluded from normal query results using `select: false`. Files are stored in the application, rather than the public HomeImage collection.
+
+- `GET /api/staff-applications`: administrators see all; other authenticated users see only their own.
+- `POST /api/staff-applications`: verified client submission with required consent and one or two documents.
+- `GET /api/staff-applications/:id/documents`: authorized document-name/download-link list.
+- `GET /api/staff-applications/:id/documents/:index`: applicant or administrator only; attachment download with `private, no-store` caching.
+- `POST /api/staff-applications/:id/review`: administrator-only decision, findings and explicit review acknowledgement.
+
+The dedicated request parser allows 4 MB JSON to accommodate two base64 images. Actual file bytes are decoded with sharp, bounded by byte/pixel limits, auto-oriented, resized within 2000 by 2000 and re-encoded as JPEG. Display filenames are not used as filesystem paths or response-header filenames. No document is written to a publicly accessible image URL. No new environment variables or storage-provider account are required.
+
+### Limits and operational considerations
+
+Documents consume Atlas storage and remain after approval/rejection; automated retention/deletion and per-account lifetime quotas are not implemented. Administrators can download copies, which the application cannot subsequently revoke. There is no document authenticity service, background check, malware-scanning service or end-to-end encryption. Application access controls do not substitute for appropriate database access controls and retention policies. No notification email is sent for this workflow; clients refresh their application status.
+
+### Tests and implementation references
+
+The updated checkpoint passes 22 API tests. Recruitment coverage checks unauthenticated requests, consent, invalid image content, duplicate pending applications, applicant isolation, private download authorization/cache headers, admin-only review, rejection/resubmission, competing approvals and effective staff access.
+
+Frontend: `web-app/client/src/components/StaffApplications.jsx`, integrated into `Dashboard.jsx`. Backend: `web-app/server/routes/staff-applications.js`, `models.js` and scoped parser configuration in `app.js`. Browser smoke coverage includes client submission, administrator document-link visibility and approval. The existing rental and image-upload workflows remain covered.
+
+### Interview questions
+
+**Why not reuse the house-image upload endpoint?** House photos are public. Recruitment evidence is private and must require authorization on every retrieval. Separate storage and routes prevent accidentally publishing documents as listing images.
+
+**Can a client become staff by changing the request body?** No. Submission does not accept a role field. Only an administrator can call the review endpoint, and approval updates the applicant role to staff inside the same transaction as the decision.
+
+**Why use a unique index and a transaction?** The index prevents simultaneous pending submissions. The transaction prevents a recorded approval without the role update, or a role update without the corresponding approval record.
+
+**Does approval prove documents are genuine?** No. It records an administrator's manual findings and decision. The implementation does not validate the issuing organization or independently verify identity.
+
+**What happens to an existing client lease?** Its records and references are retained. The account changes role and receives the staff workspace; it is not a dual-role implementation. Existing client-only actions should be considered before promotion.

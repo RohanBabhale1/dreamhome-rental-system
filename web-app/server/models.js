@@ -201,7 +201,32 @@ const Attempt = model(
   [[{ expires: 1 }, { expireAfterSeconds: 0 }]],
 );
 const HomeImage = model("HomeImage", { data: Buffer, uploadedBy: ref("User") });
+const StaffApplication = model(
+  "StaffApplication",
+  {
+    applicant: ref("User"),
+    phone: String,
+    address: String,
+    experience: String,
+    documents: { type: [{ name: String, data: Buffer }], select: false },
+    status: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending",
+    },
+    reviewNote: String,
+    reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    reviewedAt: Date,
+  },
+  [
+    [
+      { applicant: 1 },
+      { unique: true, partialFilterExpression: { status: "pending" } },
+    ],
+  ],
+);
 module.exports = {
+  StaffApplication,
   HomeImage,
   User,
   Branch,
