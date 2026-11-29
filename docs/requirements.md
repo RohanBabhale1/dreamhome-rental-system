@@ -24,6 +24,11 @@ The running system is React/JSX + Express/Node.js + MongoDB. The legacy SQL sche
 | FR5.2 | Maintenance handling                 | Priority, pending/in-progress/completed, required completion resolution                                              |
 | FR6.1 | Branch management                    | Add/edit branches; associate properties with a branch                                                                |
 | FR6.2 | Client management                    | Staff directory of verified/unverified accounts, contacts and roles                                                  |
+| FR7.1 | Online rental applications | Visit/document confirmations, staff approval, versioned agreement acceptance and reservation |
+| FR7.2 | Demo checkout | Staff handover readiness, client coordination acknowledgement, simulated decline/success and duplicate-payment protection |
+| FR8.1 | House photos and owner contacts | Staff image uploads, public JPEG retrieval and authorized contact details on listings |
+| FR9.1 | Staff applications | Verified clients submit contact details, experience, consent and private document scans |
+| FR9.2 | Administrator review | Applicant/admin-only document access; transactional decision and staff promotion with rental history retained |
 
 ## Non-functional requirements
 
@@ -48,6 +53,7 @@ The running system is React/JSX + Express/Node.js + MongoDB. The legacy SQL sche
 - Staff notifications are dashboard-based, not push messages or emails.
 - One active/future-reserved lease per property; no multiple future bookings.
 - Email requires a separately configured SMTP provider in production.
-- No password recovery, legally binding e-signature, uploads, refunds, payroll or branch-scoped staff permissions.
+- No password recovery, legally binding e-signature, refunds, payroll or branch-scoped staff permissions.
+- Uploads support JPEG, PNG and WebP images for house photos and private staff-application scans; PDF/Word documents are not supported.
 - Historical SQL data is not automatically imported. The MongoDB seed creates new example data.
 - Hosted deployment and email delivery must be verified against the user's own accounts.

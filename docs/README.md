@@ -72,6 +72,9 @@ flowchart LR
 | Payment          | Rental + recording User + unique receipt reference                   |
 | Maintenance      | Property + reporting User + priority/status/resolution               |
 | Attempt          | Shared authentication request counters with TTL expiry               |
+| Application      | Rental request, versioned agreement, reservation and demo checkout    |
+| HomeImage        | Public house-photo JPEG data and uploader reference                  |
+| StaffApplication | Staff request, private scans, administrator review and decision      |
 
 Client/staff profile identity is consolidated in User, replacing separate SQL identity tables. The original salary/employee fields are outside the rental workflows; payroll is not implemented.
 
@@ -280,7 +283,7 @@ The catalog contains 12 fictional rental listings across New York, Austin, Denve
 
 Eight downloaded Pexels photos are bundled in `web-app/client/public/images/homes/` and served from the same origin on Vercel. Photo sources and the license link are recorded in [credits.json](../web-app/client/public/images/homes/credits.json). Each demo detail page links to its photo source.
 
-Run `npm run seed:homes` to add missing demo homes and fill blank photos on the exact original seed listings, without resetting rents, availability, leases, custom photos or archived status. Re-running does not duplicate the catalog. `npm run seed` also initializes the same catalog for a new installation. Staff image fields accept HTTPS URLs or bundled `/images/homes/123.jpg` paths.
+Run `npm run seed:homes` to add missing demo homes and fill blank photos on the exact original seed listings, without resetting rents, availability, leases, custom photos or archived status. Re-running does not duplicate the catalog. `npm run seed` also initializes the same catalog for a new installation. Staff forms upload house photos; existing HTTPS URLs and bundled `/images/homes/123.jpg` paths remain supported for older records.
 
 ## Rental applications and demo checkout
 
@@ -354,18 +357,6 @@ Documents consume Atlas storage and remain after approval/rejection; automated r
 
 ### Tests and implementation references
 
-The updated checkpoint passes 22 API tests. Recruitment coverage checks unauthenticated requests, consent, invalid image content, duplicate pending applications, applicant isolation, private download authorization/cache headers, admin-only review, rejection/resubmission, competing approvals and effective staff access.
+Recruitment test coverage checks unauthenticated requests, consent, invalid image content, duplicate pending applications, applicant isolation, private download authorization/cache headers, admin-only review, rejection/resubmission, competing approvals and effective staff access.
 
 Frontend: `web-app/client/src/components/StaffApplications.jsx`, integrated into `Dashboard.jsx`. Backend: `web-app/server/routes/staff-applications.js`, `models.js` and scoped parser configuration in `app.js`. Browser smoke coverage includes client submission, administrator document-link visibility and approval. The existing rental and image-upload workflows remain covered.
-
-### Interview questions
-
-**Why not reuse the house-image upload endpoint?** House photos are public. Recruitment evidence is private and must require authorization on every retrieval. Separate storage and routes prevent accidentally publishing documents as listing images.
-
-**Can a client become staff by changing the request body?** No. Submission does not accept a role field. Only an administrator can call the review endpoint, and approval updates the applicant role to staff inside the same transaction as the decision.
-
-**Why use a unique index and a transaction?** The index prevents simultaneous pending submissions. The transaction prevents a recorded approval without the role update, or a role update without the corresponding approval record.
-
-**Does approval prove documents are genuine?** No. It records an administrator's manual findings and decision. The implementation does not validate the issuing organization or independently verify identity.
-
-**What happens to an existing client lease?** Its records and references are retained. The account changes role and receives the staff workspace; it is not a dual-role implementation. Existing client-only actions should be considered before promotion.
