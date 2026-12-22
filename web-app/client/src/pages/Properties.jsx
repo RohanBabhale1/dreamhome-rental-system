@@ -72,65 +72,130 @@ function Card({ property }) {
     </article>
   );
 }
+const photos = [
+  [259588, "Stone house surrounded by trees at dusk"],
+  [1571460, "Sunlit living room with an open staircase"],
+  [280222, "White gabled home overlooking a lawn"],
+];
+function Arrow() {
+  return (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
+    >
+      <path d="M3 12h17m-7-7 7 7-7 7" />
+    </svg>
+  );
+}
+function HomeGallery() {
+  const [index, setIndex] = useState(0);
+  const [id, description] = photos[index];
+  return (
+    <div className="home-gallery" role="group" aria-label="Home inspiration">
+      <img
+        src={"/images/homes/" + id + ".jpg"}
+        alt={description}
+        fetchPriority="high"
+      />
+      <div className="gallery-controls">
+        <span role="status" aria-label="Photo number" aria-atomic="true">
+          0{index + 1}
+          <span className="gallery-track">
+            <span
+              style={{ width: ((index + 1) / photos.length) * 100 + "%" }}
+            />
+          </span>
+          0{photos.length}
+        </span>
+        <button
+          aria-label="Previous photo"
+          onClick={() => setIndex((index + photos.length - 1) % photos.length)}
+        >
+          <Arrow />
+        </button>
+        <button
+          aria-label="Next photo"
+          onClick={() => setIndex((index + 1) % photos.length)}
+        >
+          <Arrow />
+        </button>
+      </div>
+    </div>
+  );
+}
+const steps = [
+  [
+    "M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",
+    "Find a home",
+    "Search by location, monthly rent and number of bedrooms.",
+  ],
+  [
+    "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M9 15l2 2 4-4",
+    "Book a viewing",
+    "Pick a time to see the property in person.",
+  ],
+  [
+    "M9 11a6 6 0 1 1 4 4l-2 2H8v3H5v1H3v-4Z M16 8h.01",
+    "Move in",
+    "Manage your lease, rent and maintenance in one place.",
+  ],
+];
 export function Home() {
   return (
-    <>
+    <main className="home">
       <section className="hero">
         <div>
-          <p className="eyebrow">FIND YOUR SPACE. LIVE YOUR WAY.</p>
+          <p className="eyebrow">Homes for rent</p>
           <h1>
             Your next chapter
             <br />
-            starts at home.
+            starts at <em>home.</em>
           </h1>
           <p>
-            From a city apartment to a little more room to grow.
-            <br />
-            Discover a rental that feels like you.
+            Explore rental homes, book a viewing and apply for the place that
+            feels right.
           </p>
           <Button
             component={Link}
             to="/properties"
             variant="contained"
-            size="large"
+            endIcon={<Arrow />}
           >
             Explore available homes
           </Button>
-          <div className="hero-note">
-            <span>01 / DISCOVER</span>
-            <span>02 / VISIT</span>
-            <span>03 / SETTLE IN</span>
-          </div>
         </div>
-        <div className="hero-art">
-          <div className="sun" />
-          <div className="house">
-            <div className="window" />
-            <div className="door" />
-            <div className="window" />
-          </div>
-          <div className="hero-caption">
-            <span>SPACE FOR WHAT MATTERS</span>
-            <strong>Make room for living.</strong>
-          </div>
-        </div>
+        <HomeGallery />
       </section>
-      <section className="intro-strip">
-        <div>
-          <strong>Find a place</strong>
-          <p>Filter by neighborhood, budget and the space you need.</p>
-        </div>
-        <div>
-          <strong>See it for yourself</strong>
-          <p>Choose a viewing time and manage it from your account.</p>
-        </div>
-        <div>
-          <strong>Feel at home</strong>
-          <p>Keep your lease, payments and maintenance together.</p>
-        </div>
+      <section className="intro-strip" aria-label="How it works">
+        {steps.map(([path, title, detail]) => (
+          <div key={title}>
+            <svg
+              width="32"
+              height="32"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.45"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d={path} />
+            </svg>
+            <div>
+              <strong>{title}</strong>
+              <p>{detail}</p>
+            </div>
+          </div>
+        ))}
       </section>
       <Properties featured />
-    </>
+    </main>
   );
 }
 export function Properties({ featured = false }) {
@@ -171,14 +236,14 @@ export function Properties({ featured = false }) {
   return (
     <section className="page">
       <div className="section-heading">
-        <div>
-          <p className="eyebrow">
-            {featured ? "A PLACE TO CALL YOUR OWN" : "FIND YOUR NEXT ADDRESS"}
-          </p>
-          <h1>
-            {featured ? "Discover your next home." : "Homes, with you in mind."}
-          </h1>
-        </div>
+        {featured ? (
+          <h2>Featured homes</h2>
+        ) : (
+          <div>
+            <p className="eyebrow">FIND YOUR NEXT ADDRESS</p>
+            <h1>Homes, with you in mind.</h1>
+          </div>
+        )}
         {featured ? (
           <Button component={Link} to="/properties">
             Browse all homes

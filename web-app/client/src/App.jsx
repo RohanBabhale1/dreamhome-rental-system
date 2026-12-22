@@ -56,8 +56,20 @@ export default function App() {
     <AuthContext.Provider value={{ user, setUser }}>
       <header className="header">
         <Link className="brand" to="/">
-          <span className="brand-mark">⌂</span>DreamHome
-          <span className="brand-sub">RENTAL LIVING</span>
+          <svg
+            width="36"
+            height="36"
+            viewBox="0 0 36 36"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 31V14L18 3l15 11v17H22V18l-4-3-4 3v13Z" />
+            <path d="M8.5 31V17L18 10l9.5 7v14" />
+          </svg>
+          DreamHome
         </Link>
         <nav aria-label="Main navigation">
           <NavLink to="/properties">Find a home</NavLink>
